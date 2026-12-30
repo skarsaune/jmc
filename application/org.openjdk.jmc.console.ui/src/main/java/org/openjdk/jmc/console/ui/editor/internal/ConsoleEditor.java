@@ -33,6 +33,9 @@
 package org.openjdk.jmc.console.ui.editor.internal;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.LinkedList;
 import java.util.List;
 import java.util.logging.Level;
 
@@ -112,13 +115,22 @@ public class ConsoleEditor extends FormEditor {
 					// mbean info, we trigger caching before delegating to GUI render thread (main) below
 					// If the information is already cached the main thread should return quickly
 					IMBeanHelperService mbeanHelper = connection.getServiceOrThrow(IMBeanHelperService.class);
-					mbeanHelper.getMBeanNames();
-					// Some beans we know will be used
-					preloadCoreMBeans(mbeanHelper, "java.lang:type=OperatingSystem", //$NON-NLS-1$
-							"com.sun.management:type=DiagnosticCommand", //$NON-NLS-1$
-							"java.lang:type=Threading", "java.lang:type=ClassLoading", //$NON-NLS-1$ //$NON-NLS-2$
-							"JMImplementation:type=MBeanServerDelegate", "java.lang:type=Memory", //$NON-NLS-1$ //$NON-NLS-2$
-							"com.sun.management:type=GarbageCollectionAggregator"); //$NON-NLS-1$
+					// Attempt to preload some beans we know will be used
+					List<String> coreMBeans = new LinkedList<>(
+							Arrays.asList("java.lang:type=OperatingSystem", "java.lang:type=Runtime", //$NON-NLS-1$ //$NON-NLS-2$
+									"com.sun.management:type=DiagnosticCommand", //$NON-NLS-1$
+									"java.lang:type=Threading", "java.lang:type=ClassLoading", //$NON-NLS-1$ //$NON-NLS-2$
+									"JMImplementation:type=MBeanServerDelegate", "java.lang:type=Memory")); //$NON-NLS-1$ //$NON-NLS-2$
+					// Also add any garbage collectors (not using ObjectName.apply, to avoid exception handling in lambda)
+					// Note: calling getMBeanNames here, *ensure caching* in RJMXConnection
+					mbeanHelper.getMBeanNames().stream()
+							.filter(name -> name.getDomain().equals("java.lang") //$NON-NLS-1$
+									&& "GarbageCollector".equals(name.getKeyProperty("type"))) //$NON-NLS-1$ //$NON-NLS-2$
+							.forEach(objectName -> coreMBeans.add(objectName.getCanonicalName()));
+					// f-inally: optional GC aggregator (if present)
+					coreMBeans.add("com.sun.management:type=GarbageCollectionAggregator"); //$NON-NLS-1$
+					;
+					preloadCoreMBeans(mbeanHelper,coreMBeans);
 				} catch (Exception e) {
 					ConsolePlugin.getDefault().getLogger().log(Level.FINE, "Exception trying to cache mbeans", e); //$NON-NLS-1$
 				}
@@ -145,10 +157,12 @@ public class ConsoleEditor extends FormEditor {
 			}
 		}
 
-		private void preloadCoreMBeans(IMBeanHelperService mbeanHelper, String ... names) throws Exception {
+		private void preloadCoreMBeans(IMBeanHelperService mbeanHelper, Collection<String>  names) throws Exception {
 
 			for (String name : names) {
-				mbeanHelper.getMBeanInfo(new ObjectName(name));
+				ObjectName mbeanName = new ObjectName(name);
+				mbeanHelper.getMBeanInfo(mbeanName);
+				mbeanHelper.getMBeanMetadata(mbeanName);
 			}
 		}
 	}

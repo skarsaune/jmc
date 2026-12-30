@@ -60,6 +60,7 @@ import org.openjdk.jmc.rjmx.ui.attributes.MRIAttribute;
 import org.openjdk.jmc.rjmx.ui.attributes.MRIAttributeInspector;
 import org.openjdk.jmc.rjmx.ui.attributes.ReadOnlyMRIAttribute;
 import org.openjdk.jmc.rjmx.ui.internal.SectionPartManager;
+import org.openjdk.jmc.ui.misc.BackgroundViewerLoaderJob;
 import org.openjdk.jmc.ui.misc.DisplayToolkit;
 import org.openjdk.jmc.ui.misc.MCLayoutFactory;
 import org.openjdk.jmc.ui.misc.MCSectionPart;
@@ -95,17 +96,22 @@ class GcTableSectionPart extends MCSectionPart {
 			CTabItem tabItem = new CTabItem(tabFolder, SWT.NONE);
 			tabItem.setControl(ai.getViewer().getTree());
 			tabItem.setText(name);
-			List<ReadOnlyMRIAttribute> l = new ArrayList<>();
-			l.add(createGcAttribute(new MRI(Type.ATTRIBUTE, gcName, "CollectionTime"), ai, ch)); //$NON-NLS-1$
-			l.add(createGcAttribute(new MRI(Type.ATTRIBUTE, gcName, "CollectionCount"), ai, ch)); //$NON-NLS-1$
-			l.add(createGcAttribute(new MRI(Type.ATTRIBUTE, gcName, "LastGcInfo/startTime"), ai, ch)); //$NON-NLS-1$
-			l.add(createGcAttribute(new MRI(Type.ATTRIBUTE, gcName, "LastGcInfo/endTime"), ai, ch)); //$NON-NLS-1$
-			l.add(createGcAttribute(new MRI(Type.ATTRIBUTE, gcName, "LastGcInfo/duration"), ai, ch)); //$NON-NLS-1$
-			l.add(createGcAttribute(new MRI(Type.ATTRIBUTE, gcName, "LastGcInfo/id"), ai, ch)); //$NON-NLS-1$
-			l.add(createGcAttribute(new MRI(Type.ATTRIBUTE, gcName, "LastGcInfo/GcThreadCount"), ai, ch)); //$NON-NLS-1$
-			ai.setInput(l);
+			BackgroundViewerLoaderJob.loadInTheBackground(monitor -> createAttributes(ch, gcName, ai),
+					attributes -> ai.setInput(attributes), "Loading attributes for " + name); //$NON-NLS-1$
 		}
 		tabFolder.setSelection(0);
+	}
+
+	private List<ReadOnlyMRIAttribute> createAttributes(IConnectionHandle ch, ObjectName gcName, MRIAttributeInspector ai) {
+		List<ReadOnlyMRIAttribute> l = new ArrayList<>();
+		l.add(createGcAttribute(new MRI(Type.ATTRIBUTE, gcName, "CollectionTime"), ai, ch)); //$NON-NLS-1$
+		l.add(createGcAttribute(new MRI(Type.ATTRIBUTE, gcName, "CollectionCount"), ai, ch)); //$NON-NLS-1$
+		l.add(createGcAttribute(new MRI(Type.ATTRIBUTE, gcName, "LastGcInfo/startTime"), ai, ch)); //$NON-NLS-1$
+		l.add(createGcAttribute(new MRI(Type.ATTRIBUTE, gcName, "LastGcInfo/endTime"), ai, ch)); //$NON-NLS-1$
+		l.add(createGcAttribute(new MRI(Type.ATTRIBUTE, gcName, "LastGcInfo/duration"), ai, ch)); //$NON-NLS-1$
+		l.add(createGcAttribute(new MRI(Type.ATTRIBUTE, gcName, "LastGcInfo/id"), ai, ch)); //$NON-NLS-1$
+		l.add(createGcAttribute(new MRI(Type.ATTRIBUTE, gcName, "LastGcInfo/GcThreadCount"), ai, ch)); //$NON-NLS-1$
+		return l;
 	}
 
 	void saveState(IMemento memento) {
