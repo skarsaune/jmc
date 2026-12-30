@@ -34,10 +34,12 @@ package org.openjdk.jmc.console.ui.tabs.memory;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.function.Predicate;
 
 import javax.management.ObjectName;
 
@@ -69,6 +71,8 @@ class GcTableSectionPart extends MCSectionPart {
 
 	private static final String GC_TABLE_ID = "gc"; //$NON-NLS-1$
 	private static final String GC_NAME_ID = "gcName"; //$NON-NLS-1$
+	public static final Predicate<ObjectName> GARBAGE_COLLECTOR_PICKER = objectName -> objectName.getDomain()
+			.equals("java.lang") && "GarbageCollector".equals(objectName.getKeyProperty("type"));
 	private final Map<String, MRIAttributeInspector> tabs = new HashMap<>();
 
 	public GcTableSectionPart(SectionPartManager sectionPartManager, Composite parent, FormToolkit toolkit,
@@ -102,7 +106,8 @@ class GcTableSectionPart extends MCSectionPart {
 		tabFolder.setSelection(0);
 	}
 
-	private List<ReadOnlyMRIAttribute> createAttributes(IConnectionHandle ch, ObjectName gcName, MRIAttributeInspector ai) {
+	private List<ReadOnlyMRIAttribute> createAttributes(
+		IConnectionHandle ch, ObjectName gcName, MRIAttributeInspector ai) {
 		List<ReadOnlyMRIAttribute> l = new ArrayList<>();
 		l.add(createGcAttribute(new MRI(Type.ATTRIBUTE, gcName, "CollectionTime"), ai, ch)); //$NON-NLS-1$
 		l.add(createGcAttribute(new MRI(Type.ATTRIBUTE, gcName, "CollectionCount"), ai, ch)); //$NON-NLS-1$
@@ -111,6 +116,8 @@ class GcTableSectionPart extends MCSectionPart {
 		l.add(createGcAttribute(new MRI(Type.ATTRIBUTE, gcName, "LastGcInfo/duration"), ai, ch)); //$NON-NLS-1$
 		l.add(createGcAttribute(new MRI(Type.ATTRIBUTE, gcName, "LastGcInfo/id"), ai, ch)); //$NON-NLS-1$
 		l.add(createGcAttribute(new MRI(Type.ATTRIBUTE, gcName, "LastGcInfo/GcThreadCount"), ai, ch)); //$NON-NLS-1$
+		// Ensure we get metadata before we enter the main thread
+		ai.preheatMetadataCache(l);
 		return l;
 	}
 
@@ -123,20 +130,13 @@ class GcTableSectionPart extends MCSectionPart {
 	}
 
 	private static List<ObjectName> findGcNames(IConnectionHandle connectionHandle) {
-		List<ObjectName> gcNames = new ArrayList<>();
 		try {
 			IMBeanHelperService h = connectionHandle.getServiceOrThrow(IMBeanHelperService.class);
-			for (ObjectName o : h.getMBeanNames()) {
-				if (o.getDomain().equals("java.lang")) { //$NON-NLS-1$
-					if ("GarbageCollector".equals(o.getKeyProperty("type"))) { //$NON-NLS-1$ //$NON-NLS-2$
-						gcNames.add(o);
-					}
-				}
-			}
+			return h.getMBeanNames().stream().filter(GARBAGE_COLLECTOR_PICKER).toList();
 		} catch (IOException e1) {
 		} catch (ServiceNotAvailableException e) {
 		}
-		return gcNames;
+		return Collections.emptyList();
 	}
 
 	private static ReadOnlyMRIAttribute createGcAttribute(

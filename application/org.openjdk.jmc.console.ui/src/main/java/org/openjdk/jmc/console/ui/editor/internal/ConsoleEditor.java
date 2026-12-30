@@ -123,14 +123,13 @@ public class ConsoleEditor extends FormEditor {
 									"JMImplementation:type=MBeanServerDelegate", "java.lang:type=Memory")); //$NON-NLS-1$ //$NON-NLS-2$
 					// Also add any garbage collectors (not using ObjectName.apply, to avoid exception handling in lambda)
 					// Note: calling getMBeanNames here, *ensure caching* in RJMXConnection
-					mbeanHelper.getMBeanNames().stream()
-							.filter(name -> name.getDomain().equals("java.lang") //$NON-NLS-1$
-									&& "GarbageCollector".equals(name.getKeyProperty("type"))) //$NON-NLS-1$ //$NON-NLS-2$
+					mbeanHelper.getMBeanNames().stream().filter(name -> name.getDomain().equals("java.lang") //$NON-NLS-1$
+							&& "GarbageCollector".equals(name.getKeyProperty("type"))) //$NON-NLS-1$ //$NON-NLS-2$
 							.forEach(objectName -> coreMBeans.add(objectName.getCanonicalName()));
 					// f-inally: optional GC aggregator (if present)
 					coreMBeans.add("com.sun.management:type=GarbageCollectionAggregator"); //$NON-NLS-1$
 					;
-					preloadCoreMBeans(mbeanHelper,coreMBeans);
+					preloadCoreMBeans(mbeanHelper, coreMBeans);
 				} catch (Exception e) {
 					ConsolePlugin.getDefault().getLogger().log(Level.FINE, "Exception trying to cache mbeans", e); //$NON-NLS-1$
 				}
@@ -157,7 +156,7 @@ public class ConsoleEditor extends FormEditor {
 			}
 		}
 
-		private void preloadCoreMBeans(IMBeanHelperService mbeanHelper, Collection<String>  names) throws Exception {
+		private void preloadCoreMBeans(IMBeanHelperService mbeanHelper, Collection<String> names) throws Exception {
 
 			for (String name : names) {
 				ObjectName mbeanName = new ObjectName(name);
