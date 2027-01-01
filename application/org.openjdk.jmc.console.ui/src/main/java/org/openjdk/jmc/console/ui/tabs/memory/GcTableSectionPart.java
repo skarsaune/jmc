@@ -116,8 +116,6 @@ class GcTableSectionPart extends MCSectionPart {
 		l.add(createGcAttribute(new MRI(Type.ATTRIBUTE, gcName, "LastGcInfo/duration"), ai, ch)); //$NON-NLS-1$
 		l.add(createGcAttribute(new MRI(Type.ATTRIBUTE, gcName, "LastGcInfo/id"), ai, ch)); //$NON-NLS-1$
 		l.add(createGcAttribute(new MRI(Type.ATTRIBUTE, gcName, "LastGcInfo/GcThreadCount"), ai, ch)); //$NON-NLS-1$
-		// Ensure we get metadata before we enter the main thread
-		ai.preheatMetadataCache(l);
 		return l;
 	}
 

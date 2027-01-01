@@ -58,7 +58,7 @@ public class MemoryPoolModel extends Observable {
 		this.connectionHandle = connectionHandle;
 	}
 
-	public synchronized MemoryPoolInformation[] getAllPools() {
+	public MemoryPoolInformation[] getAllPools() {
 		if (m_pools == null) {
 			IMBeanHelperService mbeanHelperService = connectionHandle.getServiceOrDummy(IMBeanHelperService.class);
 			ISubscriptionService subscriptionService = connectionHandle.getServiceOrDummy(ISubscriptionService.class);

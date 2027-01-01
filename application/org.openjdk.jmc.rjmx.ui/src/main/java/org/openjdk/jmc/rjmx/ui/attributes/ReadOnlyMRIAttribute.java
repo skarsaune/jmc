@@ -42,6 +42,7 @@ import java.util.Map.Entry;
 import java.util.logging.Level;
 
 import javax.management.AttributeNotFoundException;
+import javax.management.Descriptor;
 import javax.management.MBeanException;
 import javax.management.MBeanServerConnection;
 import javax.management.RuntimeErrorException;
@@ -58,6 +59,7 @@ import org.openjdk.jmc.rjmx.common.ConnectionException;
 import org.openjdk.jmc.rjmx.common.IConnectionHandle;
 import org.openjdk.jmc.rjmx.common.ServiceNotAvailableException;
 import org.openjdk.jmc.rjmx.common.subscription.IMBeanHelperService;
+import org.openjdk.jmc.rjmx.common.subscription.IMRIMetadata;
 import org.openjdk.jmc.rjmx.common.subscription.IUpdatePolicy;
 import org.openjdk.jmc.rjmx.common.subscription.MRI;
 import org.openjdk.jmc.rjmx.common.subscription.MRIValueEvent;
@@ -83,6 +85,8 @@ public class ReadOnlyMRIAttribute extends AbstractReadOnlyAttribute implements I
 	private final MRI m_mri;
 	private Object m_value;
 	private String m_refreshProblem = null;
+	private IMRIMetadata m_metadata = null;
+	private Descriptor m_descriptor = null;
 
 	protected ReadOnlyMRIAttribute(IConnectionHandle handle, MRI mri) {
 		this(handle, mri, null);
@@ -94,6 +98,10 @@ public class ReadOnlyMRIAttribute extends AbstractReadOnlyAttribute implements I
 		m_handle = handle;
 		m_mri = mri;
 		m_value = value;
+		m_metadata = MRIMetadataToolkit.getMRIMetadata(handle, mri);
+		if (getMetadata() != null) {
+			m_descriptor = MRIMetadataToolkit.getDescriptor(getMetadata());
+		}
 	}
 
 	private static String extractName(String dataPath) {
@@ -294,5 +302,13 @@ public class ReadOnlyMRIAttribute extends AbstractReadOnlyAttribute implements I
 	@Override
 	public <T> T getAdapter(Class<T> adapter) {
 		return MRI.class.equals(adapter) ? adapter.cast(m_mri) : null;
+	}
+
+	public IMRIMetadata getMetadata() {
+		return m_metadata;
+	}
+
+	public Descriptor getDescriptor() {
+		return m_descriptor;
 	}
 }

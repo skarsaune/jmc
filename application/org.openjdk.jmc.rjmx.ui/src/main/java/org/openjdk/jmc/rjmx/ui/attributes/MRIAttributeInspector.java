@@ -45,7 +45,6 @@ import java.util.Map;
 import java.util.Observable;
 import java.util.Observer;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
 
 import javax.management.Descriptor;
 
@@ -118,13 +117,6 @@ public class MRIAttributeInspector {
 	private static final String NOT_AVAILABLE = '[' + Messages.MRIAttributeInspector_LABEL_NOT_AVAILABLE + ']';
 
 	public static final String MBEANBROWSER_ATTRIBUTESTAB_ATTRIBUTESTREE_NAME = "mbeanbrowser.AttributesTab.AttributesTree"; //$NON-NLS-1$
-
-	private final Map<MRI, IMRIMetadata> m_metadataCache = new ConcurrentHashMap<>();
-
-	private IMRIMetadata getMetaData(ReadOnlyMRIAttribute element) {
-		return m_metadataCache.computeIfAbsent(element.getMRI(),
-				mri -> MRIMetadataToolkit.getMRIMetadata(connection, mri));
-	}
 
 	public static class ErroneousAttribute {
 		private final String errorDescription;
@@ -335,7 +327,7 @@ public class MRIAttributeInspector {
 
 		@Override
 		protected Image getImageTyped(ReadOnlyMRIAttribute element) {
-			IMRIMetadata metadata = getMetaData(element);
+			IMRIMetadata metadata = element.getMetadata();
 			if (metadata == null) {
 				return null;
 			}
@@ -350,8 +342,7 @@ public class MRIAttributeInspector {
 
 		@Override
 		protected Color getBackgroundTyped(ReadOnlyMRIAttribute element) {
-			IMRIMetadata metadata = getMetaData(element);
-			Descriptor desc = metadata == null ? null : MRIMetadataToolkit.getDescriptor(metadata);
+			Descriptor desc = element.getDescriptor();
 			if (desc != null && "true".equals(desc.getFieldValue("synthetic"))) { //$NON-NLS-1$ //$NON-NLS-2$
 				return Display.getDefault().getSystemColor(SWT.COLOR_WIDGET_BACKGROUND);
 			}
@@ -379,8 +370,7 @@ public class MRIAttributeInspector {
 					.append(shorten(TypeHandling.getValueString(element.getValue()))).append(NL);
 			sb.append(Messages.AttributeInspector_TYPE_COLUMN_HEADER).append(COLON_SPACE)
 					.append(shorten(TypeHandling.simplifyType(element.getInfo().getType()))).append(NL);
-			IMRIMetadata metadata = getMetaData(element);
-			Descriptor desc = metadata == null ? null : MRIMetadataToolkit.getDescriptor(metadata);
+			Descriptor desc = element.getDescriptor();
 			if (desc != null && desc.getFields() != null && desc.getFields().length > 0) {
 				sb.append(Messages.MRIAttributeInspector_DESCRIPTOR).append(COLON_NL_SPACE);
 				String[] fields = desc.getFields();
@@ -630,10 +620,6 @@ public class MRIAttributeInspector {
 		// Setup actions
 		InFocusHandlerActivator.install(tree, refreshAction);
 		setupDoubleClickListener();
-	}
-
-	public void preheatMetadataCache(Collection<ReadOnlyMRIAttribute> attributes) {
-		attributes.forEach(this::getMetaData);
 	}
 
 	public void setInput(Collection<?> elements) {
